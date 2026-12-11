@@ -29,8 +29,9 @@ ON DUPLICATE KEY UPDATE
   departure_time = VALUES(departure_time),
   day_offset = VALUES(day_offset);
 
+-- The demo coach has 12 sample seats; total_seats matches the inserted seat records.
 INSERT INTO coaches (train_id, coach_code, class_code, total_seats)
-SELECT train_id, 'S1', 'SLEEPER', 72 FROM trains WHERE train_number = '12609'
+SELECT train_id, 'S1', 'SLEEPER', 12 FROM trains WHERE train_number = '12609'
 ON DUPLICATE KEY UPDATE total_seats = VALUES(total_seats);
 
 INSERT INTO seats (coach_id, seat_number, berth_type)
@@ -53,7 +54,14 @@ WHERE c.coach_code = 'S1'
       AND s.seat_number = CONCAT('S', LPAD(n.seat_no, 2, '0'))
   );
 
-INSERT INTO passengers (full_name, email, phone) VALUES
-('Aarav Kumar', 'aarav.demo@example.com', '9000000001'),
-('Meera Ravi', 'meera.demo@example.com', '9000000002'),
-('Ishaan Das', 'ishaan.demo@example.com', '9000000003');
+INSERT INTO passengers (full_name, email, phone)
+SELECT 'Aarav Kumar', 'aarav.demo@example.com', '9000000001'
+WHERE NOT EXISTS (SELECT 1 FROM passengers WHERE email = 'aarav.demo@example.com');
+
+INSERT INTO passengers (full_name, email, phone)
+SELECT 'Meera Ravi', 'meera.demo@example.com', '9000000002'
+WHERE NOT EXISTS (SELECT 1 FROM passengers WHERE email = 'meera.demo@example.com');
+
+INSERT INTO passengers (full_name, email, phone)
+SELECT 'Ishaan Das', 'ishaan.demo@example.com', '9000000003'
+WHERE NOT EXISTS (SELECT 1 FROM passengers WHERE email = 'ishaan.demo@example.com');
