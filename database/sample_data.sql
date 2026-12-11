@@ -65,3 +65,33 @@ WHERE NOT EXISTS (SELECT 1 FROM passengers WHERE email = 'meera.demo@example.com
 INSERT INTO passengers (full_name, email, phone)
 SELECT 'Ishaan Das', 'ishaan.demo@example.com', '9000000003'
 WHERE NOT EXISTS (SELECT 1 FROM passengers WHERE email = 'ishaan.demo@example.com');
+
+-- One confirmed sample booking so the reservation and revenue queries return data.
+INSERT INTO bookings
+  (pnr, train_id, booked_by_passenger_id, from_station_id, to_station_id,
+   journey_date, booking_status, total_fare)
+SELECT 'RC10000001', t.train_id, p.passenger_id, origin.station_id,
+       destination.station_id, '2026-12-20', 'CONFIRMED', 850.00
+FROM trains t
+JOIN passengers p ON p.email = 'aarav.demo@example.com'
+JOIN stations origin ON origin.station_code = 'MAS'
+JOIN stations destination ON destination.station_code = 'SBC'
+WHERE t.train_number = '12609'
+ON DUPLICATE KEY UPDATE total_fare = VALUES(total_fare);
+
+INSERT INTO booking_passengers
+  (booking_id, passenger_id, seat_id, passenger_fare, passenger_status)
+SELECT b.booking_id, p.passenger_id, s.seat_id, 850.00, 'CONFIRMED'
+FROM bookings b
+JOIN passengers p ON p.email = 'aarav.demo@example.com'
+JOIN coaches c ON c.train_id = b.train_id AND c.coach_code = 'S1'
+JOIN seats s ON s.coach_id = c.coach_id AND s.seat_number = 'S01'
+WHERE b.pnr = 'RC10000001'
+ON DUPLICATE KEY UPDATE seat_id = VALUES(seat_id);
+
+INSERT INTO payments
+  (booking_id, payment_reference, amount, payment_method, payment_status, paid_at)
+SELECT b.booking_id, 'PAY-RC10000001', 850.00, 'UPI', 'SUCCESS', '2026-12-11 10:00:00'
+FROM bookings b
+WHERE b.pnr = 'RC10000001'
+ON DUPLICATE KEY UPDATE amount = VALUES(amount), payment_status = VALUES(payment_status);
